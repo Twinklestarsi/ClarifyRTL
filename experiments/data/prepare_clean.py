@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare the clean benchmark cases for the version2 comparison experiments.
+"""Prepare the clean benchmark cases for the ClarifyRTL comparison experiments.
 
 Copies (never moves) the source specs / reference RTL / testbenches into a
 uniform case layout:
@@ -11,9 +11,9 @@ uniform case layout:
 VerilogEval selection: the 23 cases already used by the DAG error set plus a
 deterministic random sample of 46 from the remaining 133 (seed 20261115).
 
-Run from anywhere:
+Run from the repository root:
 
-    python3 version2/experiments/data/prepare_clean.py
+    python3 experiments/data/prepare_clean.py
 
 The script refuses to overwrite non-empty dataset directories.
 """
@@ -30,13 +30,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-VERSION2 = HERE.parents[1]
-WORKSPACE = HERE.parents[2]
+REPO_ROOT = HERE.parents[1]
+WORKSPACE = REPO_ROOT.parent
 
+# External benchmark sources in the surrounding workspace.
 RTLLM_SRC = WORKSPACE / "dac2026_c1/data/RTLLM"
 VE_SRC = WORKSPACE / "case_in_VE_RM/VerilogEval"
-TEMPO_SRC = VERSION2 / "tempo26/vortex"
-DAG_CASES = VERSION2 / "DAG/experiment/llm_generation_errors/cases"
+TEMPO_SRC = REPO_ROOT / "benchmarks" / "vortex"
+DAG_CASES = REPO_ROOT / "datasets" / "error_cases" / "cases"
 
 OUT = HERE
 SEED = 20261115

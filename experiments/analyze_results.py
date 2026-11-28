@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Build long/paired/summary tables from the running matrices."""
 from __future__ import annotations
+import argparse
 import csv, json, os, re
 from collections import defaultdict
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-RUNS = HERE / "runs"
-TAG = "run1"
+if __package__:
+    from .adapters.python_runtime import EXPERIMENTS
+else:
+    from adapters.python_runtime import EXPERIMENTS
+
+RUNS = EXPERIMENTS / "runs"
 OUT = RUNS / "analysis"
-OUT.mkdir(parents=True, exist_ok=True)
 
 FAMILY = {"RTLLM": "rtllm", "RTLLM_AMBIG": "rtllm",
           "VERILOGEVAL": "verilogeval", "VERILOGEVAL_AMBIG": "verilogeval",
@@ -26,9 +29,9 @@ def tokens(usage) -> int:
             + int(usage.get("output_tokens_estimate", 0) or 0))
 
 
-def tool_rows():
+def tool_rows(tag: str = "run1"):
     rows = []
-    base = RUNS / "tools_matrix" / TAG
+    base = RUNS / "tools_matrix" / tag
     for path in base.glob("*/*/*/r*/*/result.json"):
         parts = path.parts
         try:
@@ -55,9 +58,9 @@ def tool_rows():
     return rows
 
 
-def ours_rows():
+def ours_rows(tag: str = "run1"):
     rows = []
-    base = RUNS / "ours_matrix" / TAG
+    base = RUNS / "ours_matrix" / tag
     for path in base.glob("*/*/*/r*/*/*/result.json"):
         parts = path.parts
         if parts[-2] == "formal":
@@ -113,13 +116,17 @@ def latest(rows):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tag", default="run1", help="matrix run tag")
+    args = parser.parse_args()
     max_repeat = int(os.environ.get("MAX_REPEAT", "99"))
-    rows = [r for r in latest(tool_rows() + ours_rows())
+    rows = [r for r in latest(tool_rows(args.tag) + ours_rows(args.tag))
             if int(r.get("repeat", 0)) <= max_repeat]
     rows.sort(key=lambda r: (r["system"], r["model"], r["label"],
                              r["repeat"], r["short"]))
     fields = ["system", "model", "family", "label", "short", "repeat",
               "success", "status", "tokens", "questions", "elapsed_s", "path"]
+    OUT.mkdir(parents=True, exist_ok=True)
     with (OUT / "results_long.csv").open("w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=fields)
         w.writeheader()

@@ -54,10 +54,10 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import common  # noqa: E402  (path bootstrap above)
+from python_runtime import python_executable  # noqa: E402
 
-AUTOCHIP_REPO = common.WORKSPACE / "version2/baselines/spec2rtl/AutoChip"
+AUTOCHIP_REPO = common.EXTERNAL_BASELINES / "AutoChip"
 AUTOCHIP_SCRIPTS = AUTOCHIP_REPO / "autochip_scripts"
-VENV_PYTHON = common.WORKSPACE / "dac2026_c1/.venv_c1/bin/python"
 
 PROXY_VARS = (
     "http_proxy", "https_proxy", "all_proxy",
@@ -78,7 +78,9 @@ def find_python(explicit: str | None) -> str:
         candidates.append(explicit)
     if os.environ.get("AUTOCHIP_PYTHON"):
         candidates.append(os.environ["AUTOCHIP_PYTHON"])
-    candidates += [sys.executable, str(VENV_PYTHON), "python3"]
+    if os.environ.get("CLARIFY_RTL_PYTHON"):
+        candidates.append(python_executable())
+    candidates += [sys.executable, python_executable(), "python3"]
     seen: set[str] = set()
     for cand in candidates:
         if not cand or cand in seen:

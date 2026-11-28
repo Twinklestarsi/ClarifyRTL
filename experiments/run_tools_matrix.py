@@ -19,11 +19,15 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-ADAPTERS = HERE / "adapters"
-RUNNER = HERE / "runner_cases"
-PY = Path("/nas2nfs/homes/2531930/ONE-TURN/dac2026_c1/.venv_c1/bin/python")
-CPPL_PY = ADAPTERS / ".venv_cppl/bin/python"
+if __package__:
+    from .adapters.python_runtime import EXPERIMENTS, RUNTIME_EXPERIMENTS, python_executable, python_script
+else:
+    from adapters.python_runtime import EXPERIMENTS, RUNTIME_EXPERIMENTS, python_executable, python_script
+
+ADAPTERS = RUNTIME_EXPERIMENTS / "adapters"
+RUNNER = EXPERIMENTS / "runner_cases"
+PY = python_executable()
+CPPL_PY = EXPERIMENTS / "adapters/.venv_cppl/bin/python"
 LOCK = threading.Lock()
 
 LABELS = ["RTLLM", "RTLLM_AMBIG", "VERILOGEVAL", "VERILOGEVAL_AMBIG",
@@ -67,12 +71,13 @@ def command(tool: str, case: str, model: str, out: Path) -> tuple[list[str], dic
                "--out", str(out)]
     else:
         raise ValueError(tool)
+    cmd[1] = python_script(ADAPTERS / cmd[1])
     return cmd, env()
 
 
 def run_one(tool: str, model: str, repeat: int, label: str, short: str,
             tag: str, max_retries: int = 2) -> dict:
-    out = HERE / "runs" / "tools_matrix" / tag / tool / model / label / f"r{repeat}" / short
+    out = EXPERIMENTS / "runs" / "tools_matrix" / tag / tool / model / label / f"r{repeat}" / short
     result_path = out / "result.json"
     if result_path.is_file():
         try:
@@ -138,7 +143,7 @@ def main() -> None:
     print(f"tasks={len(tasks)} tag={tag} workers={args.workers}", flush=True)
     if args.dry_run:
         return
-    progress = HERE / "runs" / "tools_matrix" / tag / "progress.jsonl"
+    progress = EXPERIMENTS / "runs" / "tools_matrix" / tag / "progress.jsonl"
     progress.parent.mkdir(parents=True, exist_ok=True)
     with progress.open("a", encoding="utf-8") as fh:
         pass

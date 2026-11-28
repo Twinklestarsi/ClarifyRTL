@@ -16,17 +16,24 @@ import json
 import os
 import random
 import subprocess
-import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-WORKSPACE = HERE.parents[1]
-DAG_ROOT = HERE.parent / "dac2026_c1/experiments/ir_question_dag"
-PYTHON = Path("/nas2nfs/homes/2531930/ONE-TURN/dac2026_c1/.venv_c1/bin/python")
-BASE_CONFIG = HERE.parent / "config_version2.yaml"
 import yaml
+
+if __package__:
+    from .adapters.python_runtime import (
+        EXPERIMENTS, RUNTIME_ROOT, WORKSPACE, python_executable, python_script, runtime_asset,
+    )
+else:
+    from adapters.python_runtime import (
+        EXPERIMENTS, RUNTIME_ROOT, WORKSPACE, python_executable, python_script, runtime_asset,
+    )
+
+DAG_ROOT = RUNTIME_ROOT / "clarify_rtl" / "question_dag"
+PYTHON = python_executable()
+BASE_CONFIG = runtime_asset("configs/default.yaml")
 
 FAMILIES = {
     "rtllm": ("group1/pairs.json", "rtllm", "RTLLM", "RTLLM_AMBIG"),
@@ -53,6 +60,8 @@ MODELS = {
 
 
 def dotenv(path: Path) -> dict[str, str]:
+    if not path.is_file():
+        return {}
     out = {}
     for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
         line = raw.strip()
@@ -65,7 +74,7 @@ def dotenv(path: Path) -> dict[str, str]:
 def pair_rows(family: str, max_cases: int, round_idx: int = 0,
               round_size: int = 0) -> tuple[str, str, list[str]]:
     pair_file, ds, clean, ambig = FAMILIES[family]
-    data = json.loads((HERE / "data" / pair_file).read_text(encoding="utf-8"))
+    data = json.loads((EXPERIMENTS / "data" / pair_file).read_text(encoding="utf-8"))
     entry = data["datasets"][ds]
     shorts = sorted({row["short"] for row in entry["cases"]})
     if max_cases:
@@ -80,12 +89,12 @@ def run_job(system: str, model: str, family: str, repeat: int,
             shorts: list[str], workers: int, tag: str,
             force: bool = False) -> dict:
     _, _, clean, ambig = FAMILIES[family]
-    out_root = HERE / "runs" / "ours_matrix" / tag / system / model / family / f"r{repeat}"
-    cfg_dir = HERE / "runs" / "ours_matrix" / tag / "configs"
+    out_root = EXPERIMENTS / "runs" / "ours_matrix" / tag / system / model / family / f"r{repeat}"
+    cfg_dir = EXPERIMENTS / "runs" / "ours_matrix" / tag / "configs"
     cfg_dir.mkdir(parents=True, exist_ok=True)
     cfg_path = cfg_dir / f"{system}_{model}_{family}_r{repeat}.yaml"
     config = yaml.safe_load(BASE_CONFIG.read_text(encoding="utf-8"))
-    config["run"]["case_root"] = str(HERE / "runner_cases")
+    config["run"]["case_root"] = str(EXPERIMENTS / "runner_cases")
     config["run"]["output_root"] = str(out_root)
     config["run"]["case_attempts"] = 1
     config["run"]["arms"] = [SYSTEMS[system]["arm"]]
@@ -108,11 +117,12 @@ def run_job(system: str, model: str, family: str, repeat: int,
     # Interleave clean and ambiguous chunks so both sides of the pair make
     # progress together (and a killed run still leaves paired evidence).
     log = logs / "paired.log"
+    runner = python_script(DAG_ROOT / "src" / "run_case.py")
     with log.open("a", encoding="utf-8") as fh:
         for start in range(0, len(shorts), 2):
             chunk = shorts[start:start + 2]
             for label in (clean, ambig):
-                cmd = [str(PYTHON), "-u", "src/run_case.py", "--all",
+                cmd = [PYTHON, "-u", runner, "--all",
                        "--dataset", label, "--arm", SYSTEMS[system]["arm"],
                        "--config", str(cfg_path), "--workers", str(workers),
                        "--only", ",".join(chunk)]
@@ -159,7 +169,7 @@ def main() -> None:
                     help="comma-separated families to rerun even if results exist")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
-    env = dotenv(WORKSPACE / "DAG/.env")
+    env = {**dotenv(WORKSPACE.parent / "DAG/.env"), **dotenv(WORKSPACE / ".env")}
     for key, value in env.items():
         os.environ.setdefault(key, value)
     for model in [x for x in args.models.split(",") if x]:
@@ -203,7 +213,7 @@ def main() -> None:
             print(f"DONE {key}", flush=True)
     records.sort(key=lambda r: (r.get("system", ""), r.get("model", ""),
                                 r.get("family", ""), r.get("repeat", 0)))
-    out = HERE / "runs" / "ours_matrix" / tag / "matrix.json"
+    out = EXPERIMENTS / "runs" / "ours_matrix" / tag / "matrix.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\n",
                    encoding="utf-8")

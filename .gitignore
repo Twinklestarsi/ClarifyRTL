@@ -1,7 +1,9 @@
-# Ignore files by default, then allow source code.
+# Track source code and the files needed to install and run the project.
 *
 !*/
 !.gitignore
+!/README.md
+!/clarify_rtl.py
 !*.py
 !*.pyi
 !*.v
@@ -15,21 +17,45 @@
 !*.hpp
 !*.sh
 !*.tcl
+!/configs/default.yaml
+!/configs/dnh.yaml
+!/configs/ablation_nodag.yaml
+!/clarify_rtl/question_dag/config/default.yaml
+!/clarify_rtl/question_dag/templates/eight_categories.yaml
+!/clarify_rtl/question_dag/capability/matrix.yaml
+!/experiments/configs/*.yaml
+!/experiments/models.yaml
+!/clarify_rtl/requirements.txt
+!/clarify_rtl/requirements-base.txt
+!/clarify_rtl/requirements.lock.txt
+!/frontend/spec_ir_rtl/requirements.txt
+!/frontend/spec_ir_rtl/requirements-base.txt
+!/frontend/spec_ir_rtl/tempo_cases.json
 
-# Local settings, credentials, caches, and experiment outputs.
+# Local settings, credentials, caches, data, and outputs.
 .agents/
 .aws/
 .codex/
+.tools_c1
 .env
 .env.*
+*.env
+.clarify_rtl_runtime/
 __pycache__/
+*.pyc
 .pytest_cache/
 .mypy_cache/
 .venv/
+.venv_*/
 venv/
-logs/
-/DAG/experiment/llm_generation_errors/
+runs/
+/configs/archive/
+/datasets/
+/logs/
 /experiments/data/group1/
 /experiments/data/group2/
 /experiments/fuzz/out/
+/experiments/fuzz/logs/
 /experiments/runner_cases/
+/experiments/runs/
+/frontend/spec_ir_rtl/formal_equiv/reports/

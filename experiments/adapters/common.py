@@ -9,11 +9,26 @@ import time
 from pathlib import Path
 from typing import Any
 
-HERE = Path(__file__).resolve().parent
-EXPERIMENTS = HERE.parent
+if __package__:
+    from .python_runtime import EXPERIMENTS, WORKSPACE
+else:
+    from python_runtime import EXPERIMENTS, WORKSPACE
+
 RUNNER = EXPERIMENTS / "runner_cases"
-WORKSPACE = EXPERIMENTS.parents[1]
-DAG_ENV = WORKSPACE / "DAG/.env"
+REPO_ROOT = WORKSPACE
+DAG_ENV = WORKSPACE.parent / "DAG/.env"
+_baselines_override = os.environ.get("CLARIFY_RTL_BASELINES_ROOT")
+_local_baselines = WORKSPACE / "baselines" / "spec2rtl"
+_shared_baselines = WORKSPACE.parent / "baselines" / "spec2rtl"
+if _baselines_override:
+    EXTERNAL_BASELINES = Path(_baselines_override).expanduser().resolve()
+elif _local_baselines.exists():
+    EXTERNAL_BASELINES = _local_baselines
+elif _shared_baselines.exists():
+    EXTERNAL_BASELINES = _shared_baselines
+else:
+    EXTERNAL_BASELINES = WORKSPACE.parent / "version2" / "baselines" / "spec2rtl"
+
 VERILATOR = Path("/home/2531930/nas/2531930-2/eda_tools/conda/bin/verilator")
 CONDA_BIN = "/home/2531930/nas/2531930-2/eda_tools/conda/bin"
 
@@ -45,7 +60,7 @@ MODELS = {
 
 
 def load_env() -> None:
-    for path in (DAG_ENV, WORKSPACE / ".env"):
+    for path in (WORKSPACE / ".env", DAG_ENV, WORKSPACE.parent / ".env"):
         if not path.is_file():
             continue
         for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():

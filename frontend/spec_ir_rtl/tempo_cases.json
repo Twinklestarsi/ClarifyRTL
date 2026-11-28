@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "dataset": "Tempo26 Vortex 10-case",
+  "cases": [
+    {"name": "alu_muldiv", "directory": "alu_muldiv", "spec": "design_description.txt", "reference": "alu_muldiv.sv", "testbench": "testbench.sv"},
+    {"name": "axi_adapter", "directory": "axi_adapter", "spec": "design_description.txt", "reference": "axi_adapter.sv", "testbench": "testbench.sv"},
+    {"name": "cache_mshr", "directory": "cache_mshr", "spec": "design_description.txt", "reference": "cache_mshr.sv", "testbench": "testbench.sv"},
+    {"name": "coalescer", "directory": "coalescer", "spec": "design_description.txt", "reference": "mem_coalescer.sv", "testbench": "testbench.sv"},
+    {"name": "csr_data", "directory": "csr_data", "spec": "design_description.txt", "reference": "csr_data.sv", "testbench": "testbench.sv"},
+    {"name": "dp_ram", "directory": "dp_ram", "spec": "design_description.txt", "reference": "dp_ram.sv", "testbench": "testbench.sv"},
+    {"name": "local_mem", "directory": "local_mem", "spec": "design_description.txt", "reference": "local_mem.sv", "testbench": "testbench.sv"},
+    {"name": "opc_unit", "directory": "opc_unit", "spec": "design_description.txt", "reference": "opc_unit.sv", "testbench": "testbench.sv"},
+    {"name": "scoreboard", "directory": "scoreboard", "spec": "design_description.txt", "reference": "scoreboard.sv", "testbench": "testbench.sv"},
+    {"name": "stream_arb", "directory": "stream_arb", "spec": "design_description.txt", "reference": "stream_arb.sv", "testbench": "testbench.sv"}
+  ]
+}

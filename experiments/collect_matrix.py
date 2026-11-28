@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """Incremental report for the running experiment matrices."""
 from __future__ import annotations
+import argparse
 import json, time
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-RUNS = HERE / "runs"
-TAG = "run1"
+if __package__:
+    from .adapters.python_runtime import EXPERIMENTS
+else:
+    from adapters.python_runtime import EXPERIMENTS
+
+RUNS = EXPERIMENTS / "runs"
 OUT = RUNS / "REPORT.md"
 JSON = RUNS / "report.json"
 
@@ -17,8 +21,8 @@ LABELS = {"RTLLM": "RTLLM", "RTLLM_AMBIG": "RTLLM_AMBIG",
           "TEMPO": "Tempo", "TEMPO_AMBIG": "Tempo_AMBIG"}
 
 
-def tool_rows() -> list[dict]:
-    path = RUNS / "tools_matrix" / TAG / "progress.jsonl"
+def tool_rows(tag: str = "run1") -> list[dict]:
+    path = RUNS / "tools_matrix" / tag / "progress.jsonl"
     latest = {}
     if path.is_file():
         for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -54,9 +58,9 @@ def tool_rows() -> list[dict]:
     return rows
 
 
-def ours_rows() -> list[dict]:
+def ours_rows(tag: str = "run1") -> list[dict]:
     latest: dict[tuple, tuple[float, dict]] = {}
-    root = RUNS / "ours_matrix" / TAG
+    root = RUNS / "ours_matrix" / tag
     if not root.is_dir():
         return []
     for path in root.glob("*/*/*/r*/*/*/result.json"):
@@ -91,7 +95,10 @@ def passed(kind: str, status: str | None) -> bool:
 
 
 def main() -> None:
-    rows = tool_rows() + ours_rows()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tag", default="run1", help="matrix run tag")
+    args = parser.parse_args()
+    rows = tool_rows(args.tag) + ours_rows(args.tag)
     grouped = defaultdict(lambda: {"total": 0, "pass": 0, "tokens": 0,
                                    "asked": 0})
     for row in rows:
@@ -109,7 +116,7 @@ def main() -> None:
             g["tokens"] += int(total or 0)
     target = 13320  # 6 systems * 2 models * 222 paired cases * 5 repeats
     done = len(rows)
-    lines = [f"# Experiment live report ({TAG})", "",
+    lines = [f"# Experiment live report ({args.tag})", "",
              f"Updated: {datetime.now().isoformat(timespec='seconds')}", "",
              f"Progress: {done} / {target} unique case-runs "
              f"({100.0 * done / target:.1f}%)", "",
@@ -120,6 +127,7 @@ def main() -> None:
         avg_q = g["asked"] / max(g["total"], 1)
         lines.append(f"| {system} | {model} | {label} | {g['pass']} | {g['total']} | "
                      f"{rate:.1f}% | {avg_q:.1f} | {g['tokens']} |")
+    RUNS.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     payload = {"updated": time.time(),
                "groups": {f"{k[0]}/{k[1]}/{k[2]}": v for k, v in grouped.items()},

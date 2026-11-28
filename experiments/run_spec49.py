@@ -5,11 +5,15 @@ import argparse, json, os, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-RUNNER = HERE / "runner_cases"
-ADAPTERS = HERE / "adapters"
-PY = "/nas2nfs/homes/2531930/ONE-TURN/dac2026_c1/.venv_c1/bin/python"
-OUT = HERE / "runs" / "spec49"
+if __package__:
+    from .adapters.python_runtime import EXPERIMENTS, RUNTIME_EXPERIMENTS, python_executable, python_script
+else:
+    from adapters.python_runtime import EXPERIMENTS, RUNTIME_EXPERIMENTS, python_executable, python_script
+
+RUNNER = EXPERIMENTS / "runner_cases"
+ADAPTERS = RUNTIME_EXPERIMENTS / "adapters"
+PY = python_executable()
+OUT = EXPERIMENTS / "runs" / "spec49"
 LABEL = "RTLLM_49"
 LABEL_NAME = {"deepseek_aic": "DeepSeek-V4.1-Flash (AIC)",
               "qwen": "Qwen3.8-27B (AIC)"}
@@ -32,7 +36,7 @@ def run_one(model: str, case: dict) -> dict:
             pass
     out.mkdir(parents=True, exist_ok=True)
     log = out / "run.log"
-    cmd = [PY, "run_spec_llm.py", "--case", f"{LABEL}/{short}",
+    cmd = [PY, python_script(ADAPTERS / "run_spec_llm.py"), "--case", f"{LABEL}/{short}",
            "--model", model, "--out", str(out)]
     started = time.time()
     with log.open("w") as fh:

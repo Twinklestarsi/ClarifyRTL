@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate controlled spec ambiguities for the version2 comparison experiments.
+"""Generate controlled spec ambiguities for the ClarifyRTL comparison experiments.
 
 For every clean case we ask DeepSeek to edit the specification at one or more
 sites.  Each site must:
@@ -39,8 +39,8 @@ from typing import Any
 
 HERE = Path(__file__).resolve().parent
 EXPERIMENTS = HERE.parent
-VERSION2 = EXPERIMENTS.parent
-WORKSPACE = VERSION2.parent
+REPO_ROOT = EXPERIMENTS.parent
+WORKSPACE = REPO_ROOT.parent
 DATA = EXPERIMENTS / "data"
 OUT = HERE / "out"
 LOGS = HERE / "logs"
